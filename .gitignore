@@ -11,3 +11,4 @@ playwright-typescript/.env
 .DS_Store
 *.log
 selenium-java/allure-results/
+playwright-typescript/allure-results/
