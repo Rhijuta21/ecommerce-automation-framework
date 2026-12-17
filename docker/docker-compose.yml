@@ -1,0 +1,40 @@
+name: ecommerce-automation-framework
+
+services:
+  bagisto:
+    image: webkul/bagisto:latest
+    container_name: bagisto-app
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+      - "3307:3306" # exposed for direct DB access (database-validation layer)
+    environment:
+      APP_URL: http://localhost:8080
+      APP_LOCALE: en
+      APP_CURRENCY: USD
+      APP_TIMEZONE: UTC
+      # Internal MySQL (DB_HOST left unset so the image's bundled MySQL stays
+      # active, already installed and populated with this exact user/db --
+      # the entrypoint only rewrites .env to match these values, it does
+      # NOT change the already-provisioned MySQL user's password, so these
+      # must match the image's real baked-in defaults (bagisto/bagisto),
+      # not an arbitrary custom password. Confirmed by direct container
+      # inspection after a custom password caused "Access denied".
+      DB_DATABASE: bagisto
+      DB_USERNAME: bagisto
+      DB_PASSWORD: bagisto
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_FROM_ADDRESS: no-reply@ecommerce-qa.test
+      MAIL_FROM_NAME: "QA Store"
+    depends_on:
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: bagisto-mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025" # web UI -- inspect captured verification/order emails here
+      - "1025:1025" # SMTP
