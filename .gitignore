@@ -1,0 +1,13 @@
+# Selenium Java
+selenium-java/target/
+
+# Playwright TypeScript
+playwright-typescript/node_modules/
+playwright-typescript/test-results/
+playwright-typescript/playwright-report/
+playwright-typescript/.env
+
+# General
+.DS_Store
+*.log
+selenium-java/allure-results/
