@@ -3,6 +3,7 @@
     <test name="Smoke">
         <classes>
             <class name="com.qa.ecommerce.tests.WorkflowA_RegistrationToDeliveryTest"/>
+            <class name="com.qa.ecommerce.tests.WorkflowB_FailedPaymentAndRecoveryTest"/>
         </classes>
     </test>
 </suite>

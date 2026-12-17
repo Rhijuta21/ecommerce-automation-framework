@@ -2,8 +2,13 @@ package com.qa.ecommerce.pages;
 
 import com.qa.ecommerce.testdata.Address;
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import java.time.Duration;
 
 /**
  * Bagisto's one-page checkout: Address -> Shipping Method -> Payment Method,
@@ -39,6 +44,15 @@ public class CheckoutPage extends BasePage {
     }
 
     public CheckoutPage fillAddress(Address address) {
+        // A registered customer who already has a saved address (e.g.
+        // retrying checkout on the same cart after a declined payment) sees
+        // that address pre-selected on a card instead of a blank form --
+        // just the one "Proceed" button, no fields to fill at all.
+        if (!isVisibleWithin(firstName, java.time.Duration.ofSeconds(8))) {
+            clickFirstVisible(confirmAddressProceedButton);
+            return this;
+        }
+
         type(firstName, address.firstName());
         type(lastName, address.lastName());
         type(email, address.email());
@@ -61,23 +75,55 @@ public class CheckoutPage extends BasePage {
     }
 
     public CheckoutPage selectFreeShipping() {
-        clickFirstVisible(freeShippingLabel);
+        selectShippingIfPresent(freeShippingLabel);
         return this;
     }
 
     public CheckoutPage selectFlatRateShipping() {
-        clickFirstVisible(flatRateShippingLabel);
+        selectShippingIfPresent(flatRateShippingLabel);
         return this;
+    }
+
+    /**
+     * On a cart checked out before (e.g. retrying after a declined
+     * payment), the shipping method chosen the first time can carry over,
+     * taking the flow straight to the Payment Method step -- nothing to
+     * (re)select.
+     */
+    private void selectShippingIfPresent(By shippingLabel) {
+        if (isVisibleWithin(shippingLabel, java.time.Duration.ofSeconds(8))) {
+            clickFirstVisible(shippingLabel);
+        }
     }
 
     public CheckoutPage selectPaymentMethod(String methodTitle) {
         By methodLabel = By.xpath("//p[text()='" + methodTitle + "']/parent::div");
-        clickFirstVisible(methodLabel);
+
+        if (isVisibleWithin(methodLabel, java.time.Duration.ofSeconds(8))) {
+            clickFirstVisible(methodLabel);
+        }
+
         return this;
     }
 
     public TestGatewayPage placeOrder() {
         clickFirstVisible(placeOrderButton);
+
+        // A successful submit is an AJAX call followed by a JS redirect, not
+        // an instant URL change, so this waits properly rather than
+        // snap-checking the URL (which would almost always still show
+        // /checkout/onepage and trigger a spurious, possibly double-submit
+        // retry). The click occasionally genuinely doesn't register at all
+        // though, so one retry click covers that real case.
+        WebDriverWait shortWait = new WebDriverWait(driver, Duration.ofSeconds(8));
+
+        try {
+            shortWait.until(ExpectedConditions.not(ExpectedConditions.urlContains("/checkout/onepage")));
+        } catch (TimeoutException e) {
+            clickFirstVisible(placeOrderButton);
+            wait.until(ExpectedConditions.not(ExpectedConditions.urlContains("/checkout/onepage")));
+        }
+
         return new TestGatewayPage(driver);
     }
 }

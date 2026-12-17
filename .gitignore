@@ -12,3 +12,4 @@ playwright-typescript/.env
 *.log
 selenium-java/allure-results/
 playwright-typescript/allure-results/
+node_modules/

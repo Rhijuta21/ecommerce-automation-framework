@@ -90,9 +90,20 @@ public abstract class BasePage {
         return waitForVisible(locator).getText();
     }
 
-    protected boolean isVisible(By locator) {
+    public boolean isVisible(By locator) {
         try {
             return waitForVisible(locator).isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Like {@link #isVisible}, but with its own short timeout instead of the full explicit-wait budget. */
+    protected boolean isVisibleWithin(By locator, Duration timeout) {
+        try {
+            return new WebDriverWait(driver, timeout)
+                    .until(ExpectedConditions.visibilityOfElementLocated(locator))
+                    .isDisplayed();
         } catch (Exception e) {
             return false;
         }

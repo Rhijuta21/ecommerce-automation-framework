@@ -7,6 +7,7 @@ import { CartPage } from '../pages/CartPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
 import { TestGatewayPage } from '../pages/TestGatewayPage';
 import { OrderSuccessPage } from '../pages/OrderSuccessPage';
+import { CustomerOrdersPage } from '../pages/CustomerOrdersPage';
 import { AdminLoginPage } from '../pages/AdminLoginPage';
 import { AdminOrdersPage } from '../pages/AdminOrdersPage';
 
@@ -22,6 +23,7 @@ type Pages = {
   checkoutPage: CheckoutPage;
   testGatewayPage: TestGatewayPage;
   orderSuccessPage: OrderSuccessPage;
+  customerOrdersPage: CustomerOrdersPage;
   /** A fresh browser context, already logged in as admin -- isolated from the storefront session in `page`. */
   adminPage: Page;
   adminOrdersPage: AdminOrdersPage;
@@ -36,6 +38,7 @@ export const test = base.extend<Pages>({
   checkoutPage: async ({ page }, use) => use(new CheckoutPage(page)),
   testGatewayPage: async ({ page }, use) => use(new TestGatewayPage(page)),
   orderSuccessPage: async ({ page }, use) => use(new OrderSuccessPage(page)),
+  customerOrdersPage: async ({ page }, use) => use(new CustomerOrdersPage(page)),
 
   adminPage: async ({ browser }, use) => {
     const context = await browser.newContext();

@@ -11,7 +11,26 @@ export class CheckoutPage {
   constructor(private readonly page: Page) {}
 
   async fillAddress(address: Address) {
-    await this.page.locator('[name="billing.first_name"]').fill(address.firstName);
+    // A registered customer who already has a saved address (e.g. retrying
+    // checkout on the same cart after a declined payment) sees that address
+    // pre-selected on a card instead of a blank form -- just the one
+    // "Proceed" button, no fields to fill at all.
+    // Locator.isVisible() checks the current DOM state with no waiting, so
+    // it needs an explicit wait first -- otherwise it reads "not rendered
+    // yet" (right after navigation, before Vue mounts) as "no form here",
+    // which is also genuinely true when there's a saved address instead.
+    const firstNameField = this.page.locator('[name="billing.first_name"]');
+    const hasBlankForm = await firstNameField
+      .waitFor({ state: 'visible', timeout: 10_000 })
+      .then(() => true)
+      .catch(() => false);
+
+    if (!hasBlankForm) {
+      await this.page.getByRole('button', { name: 'Proceed', exact: true }).first().click();
+      return;
+    }
+
+    await firstNameField.fill(address.firstName);
     await this.page.locator('[name="billing.last_name"]').fill(address.lastName);
     await this.page.locator('[name="billing.email"]').fill(address.email);
     await this.page.getByPlaceholder('Street Address').fill(address.street);
@@ -36,18 +55,53 @@ export class CheckoutPage {
   }
 
   async selectFreeShipping() {
-    await this.page.getByText('Free Shipping - Free Shipping').first().click();
+    await this.selectShippingIfPresent('Free Shipping - Free Shipping');
   }
 
   async selectFlatRateShipping() {
-    await this.page.getByText('Flat Rate - Flat Rate Shipping').first().click();
+    await this.selectShippingIfPresent('Flat Rate - Flat Rate Shipping');
+  }
+
+  /**
+   * On a cart checked out before (e.g. retrying after a declined payment),
+   * the shipping method chosen the first time can carry over, taking the
+   * flow straight to the Payment Method step -- nothing to (re)select.
+   */
+  private async selectShippingIfPresent(label: string) {
+    const option = this.page.getByText(label).first();
+    const stillHasShippingStep = await option
+      .waitFor({ state: 'visible', timeout: 10_000 })
+      .then(() => true)
+      .catch(() => false);
+
+    if (stillHasShippingStep) {
+      await option.click();
+    }
   }
 
   async selectPaymentMethod(methodTitle: string) {
-    await this.page.getByText(methodTitle, { exact: true }).first().click();
+    const option = this.page.getByText(methodTitle, { exact: true }).first();
+    const stillHasPaymentStep = await option
+      .waitFor({ state: 'visible', timeout: 10_000 })
+      .then(() => true)
+      .catch(() => false);
+
+    if (stillHasPaymentStep) {
+      await option.click();
+    }
   }
 
   async placeOrder() {
-    await this.page.getByRole('button', { name: 'Place Order' }).first().click();
+    const button = this.page.getByRole('button', { name: 'Place Order' }).first();
+    await button.click();
+
+    // The click occasionally doesn't register if payment-method selection
+    // is still settling -- confirmed by still being on /checkout/onepage a
+    // moment later, which a successful submit always navigates away from.
+    try {
+      await this.page.waitForURL((url) => !url.pathname.includes('/checkout/onepage'), { timeout: 5_000 });
+    } catch {
+      await button.click({ force: true });
+    }
   }
 }

@@ -2,6 +2,7 @@ package com.qa.ecommerce.pages;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
 /**
  * The simulated gateway's own page (docker/bagisto-addons -- never a real
@@ -19,11 +20,13 @@ public class TestGatewayPage extends BasePage {
 
     public OrderSuccessPage approve() {
         click(approveButton);
+        wait.until(ExpectedConditions.urlContains("checkout/onepage/success"));
         return new OrderSuccessPage(driver);
     }
 
     public CartPage decline() {
         click(declineButton);
+        wait.until(ExpectedConditions.urlContains("checkout/cart"));
         return new CartPage(driver);
     }
 }

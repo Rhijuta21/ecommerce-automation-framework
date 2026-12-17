@@ -118,7 +118,7 @@ class TestGatewayController extends Controller
      */
     public function cancel(): RedirectResponse
     {
-        session()->flash('error', trans('shop::app.checkout.cart.order-placed-fail'));
+        session()->flash('error', 'Payment was declined. Your cart has been kept so you can try again.');
 
         return redirect()->route('shop.checkout.cart.index');
     }

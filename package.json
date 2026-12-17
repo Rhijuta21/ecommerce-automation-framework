@@ -1,0 +1,9 @@
+{
+  "name": "ecommerce-automation-framework",
+  "private": true,
+  "workspaces": [
+    "playwright-typescript",
+    "database-validation",
+    "api-tests"
+  ]
+}
