@@ -39,6 +39,7 @@ deploy_file "app/Http/Controllers/TestGatewayController.php" "$APP_ROOT/app/Http
 deploy_file "resources/views/test-gateway/pay.blade.php" "$APP_ROOT/resources/views/test-gateway" "pay.blade.php"
 deploy_file "routes/test-gateway.php" "$APP_ROOT/routes" "test-gateway.php"
 deploy_file "app/Providers/AppServiceProvider.php" "$APP_ROOT/app/Providers" "AppServiceProvider.php"
+deploy_file "app/Console/Commands/QaSeedTestData.php" "$APP_ROOT/app/Console/Commands" "QaSeedTestData.php"
 
 echo "Clearing Laravel caches..."
 docker exec -w "$APP_ROOT" "$CONTAINER" php artisan config:clear
@@ -50,5 +51,8 @@ docker exec "$CONTAINER" supervisorctl restart php-fpm
 
 echo "Verifying the route registered..."
 docker exec -w "$APP_ROOT" "$CONTAINER" php artisan route:list --name=qa.test-gateway
+
+echo "Seeding QA test data (coupon + low-stock product)..."
+docker exec -w "$APP_ROOT" "$CONTAINER" php artisan qa:seed-test-data
 
 echo "QA Test Gateway addon deployed."
