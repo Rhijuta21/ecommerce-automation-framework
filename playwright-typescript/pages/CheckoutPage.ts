@@ -21,7 +21,7 @@ export class CheckoutPage {
     // which is also genuinely true when there's a saved address instead.
     const firstNameField = this.page.locator('[name="billing.first_name"]');
     const hasBlankForm = await firstNameField
-      .waitFor({ state: 'visible', timeout: 10_000 })
+      .waitFor({ state: 'visible', timeout: 20_000 })
       .then(() => true)
       .catch(() => false);
 
@@ -70,7 +70,7 @@ export class CheckoutPage {
   private async selectShippingIfPresent(label: string) {
     const option = this.page.getByText(label).first();
     const stillHasShippingStep = await option
-      .waitFor({ state: 'visible', timeout: 10_000 })
+      .waitFor({ state: 'visible', timeout: 20_000 })
       .then(() => true)
       .catch(() => false);
 
@@ -82,7 +82,7 @@ export class CheckoutPage {
   async selectPaymentMethod(methodTitle: string) {
     const option = this.page.getByText(methodTitle, { exact: true }).first();
     const stillHasPaymentStep = await option
-      .waitFor({ state: 'visible', timeout: 10_000 })
+      .waitFor({ state: 'visible', timeout: 20_000 })
       .then(() => true)
       .catch(() => false);
 

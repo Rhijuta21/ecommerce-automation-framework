@@ -8,8 +8,10 @@ import { CheckoutPage } from '../pages/CheckoutPage';
 import { TestGatewayPage } from '../pages/TestGatewayPage';
 import { OrderSuccessPage } from '../pages/OrderSuccessPage';
 import { CustomerOrdersPage } from '../pages/CustomerOrdersPage';
+import { CustomerRmaPage } from '../pages/CustomerRmaPage';
 import { AdminLoginPage } from '../pages/AdminLoginPage';
 import { AdminOrdersPage } from '../pages/AdminOrdersPage';
+import { AdminRmaPage } from '../pages/AdminRmaPage';
 
 export const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'admin@example.com';
 export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'admin123';
@@ -24,9 +26,11 @@ type Pages = {
   testGatewayPage: TestGatewayPage;
   orderSuccessPage: OrderSuccessPage;
   customerOrdersPage: CustomerOrdersPage;
+  customerRmaPage: CustomerRmaPage;
   /** A fresh browser context, already logged in as admin -- isolated from the storefront session in `page`. */
   adminPage: Page;
   adminOrdersPage: AdminOrdersPage;
+  adminRmaPage: AdminRmaPage;
 };
 
 export const test = base.extend<Pages>({
@@ -39,6 +43,7 @@ export const test = base.extend<Pages>({
   testGatewayPage: async ({ page }, use) => use(new TestGatewayPage(page)),
   orderSuccessPage: async ({ page }, use) => use(new OrderSuccessPage(page)),
   customerOrdersPage: async ({ page }, use) => use(new CustomerOrdersPage(page)),
+  customerRmaPage: async ({ page }, use) => use(new CustomerRmaPage(page)),
 
   adminPage: async ({ browser }, use) => {
     const context = await browser.newContext();
@@ -52,6 +57,7 @@ export const test = base.extend<Pages>({
     await context.close();
   },
   adminOrdersPage: async ({ adminPage }, use) => use(new AdminOrdersPage(adminPage)),
+  adminRmaPage: async ({ adminPage }, use) => use(new AdminRmaPage(adminPage)),
 });
 
 export { expect } from '@playwright/test';

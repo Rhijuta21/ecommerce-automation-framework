@@ -4,6 +4,7 @@
         <classes>
             <class name="com.qa.ecommerce.tests.WorkflowA_RegistrationToDeliveryTest"/>
             <class name="com.qa.ecommerce.tests.WorkflowB_FailedPaymentAndRecoveryTest"/>
+            <class name="com.qa.ecommerce.tests.WorkflowC_ReturnAndRefundTest"/>
         </classes>
     </test>
 </suite>

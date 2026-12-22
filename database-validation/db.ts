@@ -70,3 +70,13 @@ export async function getOrderStatus(orderIncrementId: number): Promise<string |
   const rows = await query(`SELECT status FROM orders WHERE id = ${orderIncrementId}`);
   return rows[0]?.[0] ?? null;
 }
+
+export async function getOrderRefundedTotal(orderIncrementId: number): Promise<number> {
+  const rows = await query(`SELECT grand_total_refunded FROM orders WHERE id = ${orderIncrementId}`);
+  return Number(rows[0]?.[0] ?? 0);
+}
+
+export async function getRmaStatusId(rmaId: number): Promise<number | null> {
+  const rows = await query(`SELECT rma_status_id FROM rma WHERE id = ${rmaId}`);
+  return rows[0]?.[0] ? Number(rows[0][0]) : null;
+}

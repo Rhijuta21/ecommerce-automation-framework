@@ -3,10 +3,12 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Webkul\CartRule\Repositories\CartRuleRepository;
 use Webkul\Product\Repositories\ProductInventoryRepository;
 use Webkul\Product\Repositories\ProductRepository;
+use Webkul\RMA\Repositories\RMARuleRepository;
 
 /**
  * Seeds the fixed-identity test data the automation suite's workflows need
@@ -30,13 +32,17 @@ class QaSeedTestData extends Command
 
     public const LOW_STOCK_QTY = 3;
 
+    public const RETURNABLE_SKU = 'el-android-tablet';
+
     public function handle(
         CartRuleRepository $cartRuleRepository,
         ProductRepository $productRepository,
-        ProductInventoryRepository $productInventoryRepository
+        ProductInventoryRepository $productInventoryRepository,
+        RMARuleRepository $rmaRuleRepository
     ): int {
         $this->seedCoupon($cartRuleRepository);
         $this->seedLowStockProduct($productRepository, $productInventoryRepository);
+        $this->seedRmaEligibility($productRepository, $rmaRuleRepository);
 
         $this->info('QA test data seeded.');
 
@@ -98,5 +104,78 @@ class QaSeedTestData extends Command
         Event::dispatch('catalog.product.update.after', $product);
 
         $this->info("Set {$product->sku} stock to ".self::LOW_STOCK_QTY);
+    }
+
+    /**
+     * Makes Workflow C's (Return and Refund) product RMA-eligible.
+     *
+     * An order item only gets a usable rma_return_period -- and so only
+     * ever appears in "my returnable orders" -- if, AT THE TIME the order
+     * is placed, its product has allow_rma=1 and a rma_rule_id pointing to
+     * an active rule (see OrderItemResource::resolveRmaReturnPeriod()).
+     * Bagisto's demo catalog ships with neither set on any product, and
+     * with no RMA rule at all, so every demo order is permanently
+     * ineligible for RMA regardless of status or age. This has to run
+     * before Workflow C places its order, not just before the return
+     * request.
+     */
+    protected function seedRmaEligibility(ProductRepository $productRepository, RMARuleRepository $rmaRuleRepository): void
+    {
+        $rule = $rmaRuleRepository->findOneWhere(['name' => 'QA Automation Return Rule']);
+
+        if (! $rule) {
+            $rule = $rmaRuleRepository->create([
+                'name' => 'QA Automation Return Rule',
+                'description' => 'Deterministic return window for the automation suite\'s Return and Refund workflow.',
+                'status' => 1,
+                'return_period' => 365,
+                'default' => 0,
+            ]);
+
+            $this->info('Created RMA rule: '.$rule->name);
+        } else {
+            $this->line('RMA rule already exists, skipping: '.$rule->name);
+        }
+
+        $product = $productRepository->findOneByField('sku', self::RETURNABLE_SKU);
+
+        if (! $product) {
+            $this->warn('Returnable product SKU not found, skipping: '.self::RETURNABLE_SKU);
+
+            return;
+        }
+
+        // ProductRepository::update() mirrors a full form submission: any
+        // boolean attribute NOT present in the payload is saved as false,
+        // the same way an unchecked HTML checkbox submits nothing. A
+        // payload with only the two attributes we actually want to change
+        // silently unpublished this product the first run (status and
+        // visible_individually flipped false, 404-ing its page) and
+        // silently turned off inventory tracking a later run (manage_stock
+        // flipped false, so placing an order stopped moving its
+        // product_ordered_inventories counter at all -- Workflow B's
+        // inventory assertion went from "off by one" to "didn't move",
+        // which is how this was found). Rather than hand-list every
+        // boolean attribute this product happens to have and risk missing
+        // the next one, this reads back its current value for every
+        // boolean-type attribute and carries all of them through
+        // unchanged except the two actually being set.
+        $booleanAttributeCodes = DB::table('attributes')->where('type', 'boolean')->pluck('code');
+
+        $currentBooleanValues = DB::table('product_attribute_values')
+            ->join('attributes', 'attributes.id', '=', 'product_attribute_values.attribute_id')
+            ->where('product_attribute_values.product_id', $product->id)
+            ->whereIn('attributes.code', $booleanAttributeCodes)
+            ->pluck('product_attribute_values.boolean_value', 'attributes.code')
+            ->map(fn ($value) => (int) $value)
+            ->all();
+
+        $productRepository->update(array_merge($currentBooleanValues, [
+            'url_key' => $product->url_key,
+            'allow_rma' => 1,
+            'rma_rule_id' => $rule->id,
+        ]), $product->id);
+
+        $this->info("Enabled RMA on {$product->sku} via rule #{$rule->id}");
     }
 }

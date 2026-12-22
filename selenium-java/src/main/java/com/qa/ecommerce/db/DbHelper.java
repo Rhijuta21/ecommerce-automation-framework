@@ -84,6 +84,21 @@ public final class DbHelper {
         return rows.isEmpty() ? 0 : Integer.parseInt(rows.get(0).get(0));
     }
 
+    public static String getOrderStatus(int orderId) {
+        List<List<String>> rows = query("SELECT status FROM orders WHERE id = " + orderId);
+        return rows.isEmpty() ? null : rows.get(0).get(0);
+    }
+
+    public static double getOrderRefundedTotal(int orderId) {
+        List<List<String>> rows = query("SELECT grand_total_refunded FROM orders WHERE id = " + orderId);
+        return rows.isEmpty() ? 0 : Double.parseDouble(rows.get(0).get(0));
+    }
+
+    public static Integer getRmaStatusId(int rmaId) {
+        List<List<String>> rows = query("SELECT rma_status_id FROM rma WHERE id = " + rmaId);
+        return rows.isEmpty() ? null : Integer.parseInt(rows.get(0).get(0));
+    }
+
     private static String sanitize(String value) {
         Matcher matcher = Pattern.compile("[^a-zA-Z0-9@._-]").matcher(value);
         return matcher.replaceAll("");
