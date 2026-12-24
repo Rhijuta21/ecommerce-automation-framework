@@ -93,3 +93,28 @@ export async function getCouponUsageCount(couponCode: string): Promise<number> {
   const rows = await query(`SELECT times_used FROM cart_rule_coupons WHERE code = '${couponCode}'`);
   return Number(rows[0]?.[0] ?? 0);
 }
+
+export async function getOrderGuestInfo(orderIncrementId: number): Promise<{
+  isGuest: boolean;
+  customerId: number | null;
+  customerEmail: string | null;
+}> {
+  const rows = await query(
+    `SELECT is_guest, customer_id, customer_email FROM orders WHERE id = ${orderIncrementId}`);
+
+  // mysql -N -B (used by query()) renders a SQL NULL as the literal
+  // text "NULL", not an empty string -- Number('NULL') is NaN, not
+  // falsy, so a naive `value ? Number(value) : null` doesn't catch it.
+  const rawCustomerId = rows[0]?.[1];
+
+  return {
+    isGuest: rows[0]?.[0] === '1',
+    customerId: rawCustomerId && rawCustomerId !== 'NULL' ? Number(rawCustomerId) : null,
+    customerEmail: rows[0]?.[2] || null,
+  };
+}
+
+export async function customerAccountExists(email: string): Promise<boolean> {
+  const rows = await query(`SELECT COUNT(*) FROM customers WHERE email = '${email}'`);
+  return Number(rows[0]?.[0] ?? 0) > 0;
+}

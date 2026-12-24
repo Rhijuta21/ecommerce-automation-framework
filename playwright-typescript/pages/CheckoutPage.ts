@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
 import { Address } from '../test-data/address';
 
 /**
@@ -48,8 +48,22 @@ export class CheckoutPage {
     // with its OWN "Proceed" button still to click -- two steps, not one.
     await this.page.getByRole('button', { name: /Proceed|Save/ }).first().click();
 
+    // Checking for a second Proceed button with a plain isVisible() snapshot
+    // is a false-positive trap for guests: the button just clicked is also
+    // named "Proceed" and the DOM briefly still shows it, disabled, mid
+    // in-flight request, before the page moves on to Shipping Method on its
+    // own -- that transient disabled button matches the same locator and
+    // isVisible() doesn't care that it's disabled. Only the saved-address
+    // card's second confirm button is ever actually clickable here, so wait
+    // for ENABLED specifically, and don't treat "never became enabled" (the
+    // guest case) as an error.
     const confirmProceed = this.page.getByRole('button', { name: 'Proceed', exact: true }).first();
-    if (await confirmProceed.isVisible().catch(() => false)) {
+    const hasConfirmStep = await expect(confirmProceed)
+      .toBeEnabled({ timeout: 8_000 })
+      .then(() => true)
+      .catch(() => false);
+
+    if (hasConfirmStep) {
       await confirmProceed.click();
     }
   }

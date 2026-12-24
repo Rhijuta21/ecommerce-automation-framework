@@ -63,8 +63,22 @@ public class CheckoutPage extends BasePage {
 
         clickFirstVisible(addressFormSubmitButton);
 
-        if (isVisible(confirmAddressProceedButton)) {
-            clickFirstVisible(confirmAddressProceedButton);
+        // Checking for a second Proceed button with a plain isVisible()
+        // snapshot is a false-positive trap for guests: the button just
+        // clicked is also named "Proceed" and the DOM briefly still shows
+        // it, disabled, mid in-flight request, before the page moves on to
+        // Shipping Method on its own -- that transient disabled button
+        // matches the same locator and isVisible() doesn't care that it's
+        // disabled. Only the saved-address card's second confirm button is
+        // ever actually clickable here, so wait for ENABLED specifically
+        // with its own bounded timeout, and don't treat "never became
+        // enabled" (the guest case) as an error.
+        try {
+            new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(8))
+                    .until(org.openqa.selenium.support.ui.ExpectedConditions.elementToBeClickable(confirmAddressProceedButton))
+                    .click();
+        } catch (TimeoutException ignored) {
+            // No confirm step -- this was the guest path.
         }
 
         return this;

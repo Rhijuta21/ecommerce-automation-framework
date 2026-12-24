@@ -43,6 +43,7 @@ class QaSeedTestData extends Command
         $this->seedCoupon($cartRuleRepository);
         $this->seedLowStockProduct($productRepository, $productInventoryRepository);
         $this->seedRmaEligibility($productRepository, $rmaRuleRepository);
+        $this->seedGuestCheckoutEligibility($productRepository);
 
         $this->info('QA test data seeded.');
 
@@ -177,5 +178,46 @@ class QaSeedTestData extends Command
         ]), $product->id);
 
         $this->info("Enabled RMA on {$product->sku} via rule #{$rule->id}");
+    }
+
+    /**
+     * Makes Workflow F's (Guest Checkout) product actually reachable by a
+     * guest.
+     *
+     * Cart::requiresSignInToCheckout() forces sign-in whenever ANY cart
+     * item's product has guest_checkout=0 -- a per-product attribute,
+     * checked in addition to (not instead of) the global "Allow guest
+     * checkout" admin setting. Bagisto's demo catalog ships with every
+     * product defaulted to guest_checkout=0, so a guest is redirected to
+     * /customer/login regardless of the global setting until this runs.
+     * Same boolean-preserving merge as seedRmaEligibility(), for the same
+     * reason -- see that method's comment.
+     */
+    protected function seedGuestCheckoutEligibility(ProductRepository $productRepository): void
+    {
+        $product = $productRepository->findOneByField('sku', self::RETURNABLE_SKU);
+
+        if (! $product) {
+            $this->warn('Guest-checkout product SKU not found, skipping: '.self::RETURNABLE_SKU);
+
+            return;
+        }
+
+        $booleanAttributeCodes = DB::table('attributes')->where('type', 'boolean')->pluck('code');
+
+        $currentBooleanValues = DB::table('product_attribute_values')
+            ->join('attributes', 'attributes.id', '=', 'product_attribute_values.attribute_id')
+            ->where('product_attribute_values.product_id', $product->id)
+            ->whereIn('attributes.code', $booleanAttributeCodes)
+            ->pluck('product_attribute_values.boolean_value', 'attributes.code')
+            ->map(fn ($value) => (int) $value)
+            ->all();
+
+        $productRepository->update(array_merge($currentBooleanValues, [
+            'url_key' => $product->url_key,
+            'guest_checkout' => 1,
+        ]), $product->id);
+
+        $this->info("Enabled guest checkout on {$product->sku}");
     }
 }

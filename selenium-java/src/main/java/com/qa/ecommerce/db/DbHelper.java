@@ -120,6 +120,31 @@ public final class DbHelper {
 
     public record OrderDiscount(String couponCode, double discountAmount) {}
 
+    public static GuestOrderInfo getOrderGuestInfo(int orderId) {
+        List<List<String>> rows = query(
+                "SELECT is_guest, customer_id, customer_email FROM orders WHERE id = " + orderId);
+
+        if (rows.isEmpty()) {
+            return new GuestOrderInfo(false, null, null);
+        }
+
+        // mysql -N -B renders a SQL NULL as the literal text "NULL", not an
+        // empty string -- Integer.parseInt("NULL") throws, it doesn't
+        // return null, so this has to check for that literal first.
+        String rawCustomerId = rows.get(0).get(1);
+        Integer customerId = (rawCustomerId == null || rawCustomerId.equals("NULL"))
+                ? null : Integer.parseInt(rawCustomerId);
+
+        return new GuestOrderInfo("1".equals(rows.get(0).get(0)), customerId, rows.get(0).get(2));
+    }
+
+    public static boolean customerAccountExists(String email) {
+        List<List<String>> rows = query("SELECT COUNT(*) FROM customers WHERE email = '" + sanitize(email) + "'");
+        return rows.isEmpty() ? false : Integer.parseInt(rows.get(0).get(0)) > 0;
+    }
+
+    public record GuestOrderInfo(boolean isGuest, Integer customerId, String customerEmail) {}
+
     private static String sanitize(String value) {
         Matcher matcher = Pattern.compile("[^a-zA-Z0-9@._-]").matcher(value);
         return matcher.replaceAll("");
