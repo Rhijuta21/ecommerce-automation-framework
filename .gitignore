@@ -14,6 +14,10 @@ api-tests/playwright-report/
 api-tests/allure-results/
 api-tests/.env
 
+# AI Agentic Testing
+ai-agentic-testing/reports/*
+!ai-agentic-testing/reports/.gitkeep
+
 # General
 .DS_Store
 *.log
