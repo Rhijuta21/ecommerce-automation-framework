@@ -23,6 +23,27 @@ export class AdminOrdersPage {
   }
 
   /**
+   * Only shown for an order with no invoice yet -- Bagisto's own
+   * OrderItem::getQtyToCancelAttribute() is qty_ordered - qty_canceled -
+   * qty_invoiced, so a fully invoiced order can never be canceled, by
+   * design, regardless of who asks. Confirms the same "Are you sure?"
+   * dialog the Remove-from-cart and remove-coupon actions use.
+   */
+  async cancelOrder() {
+    await this.page.getByRole('link', { name: 'Cancel', exact: true }).click();
+    const agreeButton = this.page.getByRole('button', { name: 'Agree', exact: true });
+    await agreeButton.waitFor({ state: 'visible' });
+    await agreeButton.click();
+
+    // The confirm click submits a real (non-AJAX) form post that reloads
+    // the page -- wait for the status pill to actually say Canceled
+    // before a caller reads the order's new status, instead of racing it.
+    // Not networkidle: the admin layout polls in the background (e.g. the
+    // notification bell), so the network never truly goes idle.
+    await this.page.getByText('Canceled', { exact: true }).first().waitFor();
+  }
+
+  /**
    * Reads the status pill via the page's plain text content rather than a
    * locator -- the pill's exact tag/nesting isn't worth pinning down, and a
    * substring check on normalized body text is far less brittle than any

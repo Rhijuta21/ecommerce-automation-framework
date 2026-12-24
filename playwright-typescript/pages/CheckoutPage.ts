@@ -95,13 +95,19 @@ export class CheckoutPage {
     const button = this.page.getByRole('button', { name: 'Place Order' }).first();
     await button.click();
 
-    // The click occasionally doesn't register if payment-method selection
-    // is still settling -- confirmed by still being on /checkout/onepage a
-    // moment later, which a successful submit always navigates away from.
-    try {
-      await this.page.waitForURL((url) => !url.pathname.includes('/checkout/onepage'), { timeout: 5_000 });
-    } catch {
-      await button.click({ force: true });
-    }
+    // Order placement runs payment capture and (for some methods) an
+    // immediate auto-invoice server-side, which can take a while under
+    // load -- wait rather than re-clicking: a second click risks a double
+    // submission, and once the success page has rendered the original
+    // button is simply gone, making a retried click hang forever.
+    //
+    // An exact pathname check, not a substring one: offline methods (Cash
+    // On Delivery, Money Transfer) land straight on
+    // /checkout/onepage/success, which itself contains "/checkout/onepage"
+    // as a prefix -- a substring check never matches there and waits out
+    // its full timeout even on a successful order. Online gateways
+    // (including the QA Test Gateway) redirect to their own intermediate
+    // page first, which this still correctly detects.
+    await this.page.waitForURL((url) => url.pathname !== '/checkout/onepage', { timeout: 60_000 });
   }
 }

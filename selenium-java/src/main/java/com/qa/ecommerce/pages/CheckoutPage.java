@@ -4,11 +4,7 @@ import com.qa.ecommerce.testdata.Address;
 import org.openqa.selenium.By;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
-import org.openqa.selenium.support.ui.WebDriverWait;
-
-import java.time.Duration;
 
 /**
  * Bagisto's one-page checkout: Address -> Shipping Method -> Payment Method,
@@ -111,17 +107,19 @@ public class CheckoutPage extends BasePage {
 
         // A successful submit is an AJAX call followed by a JS redirect, not
         // an instant URL change, so this waits properly rather than
-        // snap-checking the URL (which would almost always still show
-        // /checkout/onepage and trigger a spurious, possibly double-submit
-        // retry). The click occasionally genuinely doesn't register at all
-        // though, so one retry click covers that real case.
-        WebDriverWait shortWait = new WebDriverWait(driver, Duration.ofSeconds(8));
-
+        // snap-checking the URL. Checked as an exact path, not a substring:
+        // offline payment methods (Cash On Delivery, Money Transfer) land
+        // straight on /checkout/onepage/success, which itself contains
+        // "/checkout/onepage" as a prefix -- a substring check never
+        // matches there and waits out its full timeout even on a
+        // successful order. Online gateways (including the QA Test
+        // Gateway) redirect to their own intermediate page first, which
+        // this still correctly detects.
         try {
-            shortWait.until(ExpectedConditions.not(ExpectedConditions.urlContains("/checkout/onepage")));
+            wait.until(d -> !java.net.URI.create(d.getCurrentUrl()).getPath().equals("/checkout/onepage"));
         } catch (TimeoutException e) {
             clickFirstVisible(placeOrderButton);
-            wait.until(ExpectedConditions.not(ExpectedConditions.urlContains("/checkout/onepage")));
+            wait.until(d -> !java.net.URI.create(d.getCurrentUrl()).getPath().equals("/checkout/onepage"));
         }
 
         return new TestGatewayPage(driver);

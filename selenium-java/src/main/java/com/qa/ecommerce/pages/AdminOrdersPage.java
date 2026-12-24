@@ -12,6 +12,9 @@ public class AdminOrdersPage extends BasePage {
     private final By carrierName = By.xpath("//*[normalize-space(text())='Carrier Name']/parent::*//input");
     private final By trackingNumber = By.xpath("//*[normalize-space(text())='Tracking Number']/parent::*//input");
     private final By createShipmentButton = By.xpath("//button[contains(., 'Create Shipment')]");
+    private final By cancelLink = By.xpath("//a[normalize-space()='Cancel']");
+    private final By agreeButton = By.xpath("//button[normalize-space()='Agree']");
+    private final By canceledStatusPill = By.xpath("//*[normalize-space(text())='Canceled']");
     // The status pill next to the "Order #N" heading -- Bagisto's default
     // order statuses are a known, fixed set, so matching any of their exact
     // labels is far more robust than guessing the DOM shape around them.
@@ -46,5 +49,19 @@ public class AdminOrdersPage extends BasePage {
 
     public String getOrderStatus() {
         return waitForFirstVisible(orderStatus).getText();
+    }
+
+    /**
+     * Only shown for an order with no invoice yet -- Bagisto's own
+     * OrderItem::getQtyToCancelAttribute() is qty_ordered - qty_canceled -
+     * qty_invoiced, so a fully invoiced order can never be canceled, by
+     * design, regardless of who asks. Confirms the same "Are you sure?"
+     * dialog the cart's Remove button uses.
+     */
+    public AdminOrdersPage cancelOrder() {
+        clickFirstVisible(cancelLink);
+        clickFirstVisible(agreeButton);
+        waitForFirstVisible(canceledStatusPill);
+        return this;
     }
 }
