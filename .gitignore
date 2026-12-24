@@ -7,6 +7,13 @@ playwright-typescript/test-results/
 playwright-typescript/playwright-report/
 playwright-typescript/.env
 
+# API tests
+api-tests/node_modules/
+api-tests/test-results/
+api-tests/playwright-report/
+api-tests/allure-results/
+api-tests/.env
+
 # General
 .DS_Store
 *.log
