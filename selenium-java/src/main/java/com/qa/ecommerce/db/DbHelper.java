@@ -99,6 +99,27 @@ public final class DbHelper {
         return rows.isEmpty() ? null : Integer.parseInt(rows.get(0).get(0));
     }
 
+    public static OrderDiscount getOrderDiscount(int orderId) {
+        List<List<String>> rows = query(
+                "SELECT coupon_code, discount_amount FROM orders WHERE id = " + orderId);
+
+        if (rows.isEmpty()) {
+            return new OrderDiscount(null, 0);
+        }
+
+        String couponCode = rows.get(0).get(0);
+        return new OrderDiscount(couponCode.isEmpty() ? null : couponCode, Double.parseDouble(rows.get(0).get(1)));
+    }
+
+    public static int getCouponUsageCount(String couponCode) {
+        List<List<String>> rows = query(
+                "SELECT times_used FROM cart_rule_coupons WHERE code = '" + sanitize(couponCode) + "'");
+
+        return rows.isEmpty() ? 0 : Integer.parseInt(rows.get(0).get(0));
+    }
+
+    public record OrderDiscount(String couponCode, double discountAmount) {}
+
     private static String sanitize(String value) {
         Matcher matcher = Pattern.compile("[^a-zA-Z0-9@._-]").matcher(value);
         return matcher.replaceAll("");

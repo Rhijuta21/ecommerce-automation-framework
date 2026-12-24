@@ -12,6 +12,7 @@ import { CustomerRmaPage } from '../pages/CustomerRmaPage';
 import { AdminLoginPage } from '../pages/AdminLoginPage';
 import { AdminOrdersPage } from '../pages/AdminOrdersPage';
 import { AdminRmaPage } from '../pages/AdminRmaPage';
+import { AdminCartRulePage } from '../pages/AdminCartRulePage';
 
 export const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'admin@example.com';
 export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'admin123';
@@ -31,6 +32,7 @@ type Pages = {
   adminPage: Page;
   adminOrdersPage: AdminOrdersPage;
   adminRmaPage: AdminRmaPage;
+  adminCartRulePage: AdminCartRulePage;
 };
 
 export const test = base.extend<Pages>({
@@ -58,6 +60,7 @@ export const test = base.extend<Pages>({
   },
   adminOrdersPage: async ({ adminPage }, use) => use(new AdminOrdersPage(adminPage)),
   adminRmaPage: async ({ adminPage }, use) => use(new AdminRmaPage(adminPage)),
+  adminCartRulePage: async ({ adminPage }, use) => use(new AdminCartRulePage(adminPage)),
 });
 
 export { expect } from '@playwright/test';

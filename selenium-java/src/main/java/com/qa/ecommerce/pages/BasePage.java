@@ -90,6 +90,11 @@ public abstract class BasePage {
         return waitForVisible(locator).getText();
     }
 
+    /** Same hidden-duplicate problem as {@link #clickFirstVisible}, for reading text. */
+    protected String getTextFirstVisible(By locator) {
+        return waitForFirstVisible(locator).getText();
+    }
+
     public boolean isVisible(By locator) {
         try {
             return waitForVisible(locator).isDisplayed();

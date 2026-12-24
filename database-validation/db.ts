@@ -80,3 +80,16 @@ export async function getRmaStatusId(rmaId: number): Promise<number | null> {
   const rows = await query(`SELECT rma_status_id FROM rma WHERE id = ${rmaId}`);
   return rows[0]?.[0] ? Number(rows[0][0]) : null;
 }
+
+export async function getOrderDiscount(orderIncrementId: number): Promise<{ couponCode: string | null; discountAmount: number }> {
+  const rows = await query(`SELECT coupon_code, discount_amount FROM orders WHERE id = ${orderIncrementId}`);
+  return {
+    couponCode: rows[0]?.[0] || null,
+    discountAmount: Number(rows[0]?.[1] ?? 0),
+  };
+}
+
+export async function getCouponUsageCount(couponCode: string): Promise<number> {
+  const rows = await query(`SELECT times_used FROM cart_rule_coupons WHERE code = '${couponCode}'`);
+  return Number(rows[0]?.[0] ?? 0);
+}
