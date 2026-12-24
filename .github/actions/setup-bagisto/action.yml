@@ -1,0 +1,21 @@
+name: Set up Bagisto
+description: >
+  Starts the Bagisto + Mailpit stack, deploys the QA Test Gateway addon
+  and seeds the fixed test data every workflow depends on. Shared by all
+  CI workflows so the boot sequence (and its two documented container
+  quirks -- see scripts/ci/bootstrap-bagisto.sh) is defined exactly once.
+
+runs:
+  using: composite
+  steps:
+    - name: Start Bagisto + Mailpit
+      shell: bash
+      run: docker compose -f docker/docker-compose.yml up -d
+
+    - name: Wait for the storefront to respond
+      shell: bash
+      run: bash scripts/ci/wait-for-bagisto.sh http://localhost:8080 180
+
+    - name: Deploy the QA Test Gateway addon and seed test data
+      shell: bash
+      run: bash scripts/ci/bootstrap-bagisto.sh

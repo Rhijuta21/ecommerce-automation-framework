@@ -1,0 +1,89 @@
+name: E2E Tests
+
+# The real gate: every workflow (A-F), both stacks, plus the API suite,
+# against a freshly provisioned Bagisto. Chromium only -- see
+# nightly-regression.yml for the full cross-browser matrix. Both
+# playwright.config.ts and testng-regression.xml run sequentially on
+# purpose (several workflows share one demo product's stock as a
+# baseline; see the comments there), so this won't get faster by adding
+# workers/parallel back without first giving each workflow its own
+# product.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    name: Workflows A-F (both stacks) + API tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - run: npm ci
+
+      - name: Install Playwright's Chromium browser
+        working-directory: playwright-typescript
+        run: npx playwright install --with-deps chromium
+
+      - name: Set up Bagisto
+        uses: ./.github/actions/setup-bagisto
+
+      - name: Run Playwright workflow tests (chromium)
+        working-directory: playwright-typescript
+        run: npx playwright test --project=chromium
+
+      - name: Run API tests
+        working-directory: api-tests
+        run: npx playwright test
+
+      - name: Run Selenium Java workflow tests
+        working-directory: selenium-java
+        # headless=true is already config.properties' default; Selenium
+        # reads overrides via -D system properties (ConfigReader checks
+        # System.getProperty), not OS environment variables, so there's
+        # nothing to set here.
+        run: mvn --batch-mode --no-transfer-progress test
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-typescript/playwright-report/
+          retention-days: 14
+
+      - name: Upload API test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-tests-report
+          path: api-tests/playwright-report/
+          retention-days: 14
+
+      - name: Upload Selenium screenshots + Surefire reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-java-results
+          path: |
+            selenium-java/target/screenshots/
+            selenium-java/target/surefire-reports/
+          retention-days: 14
+
+      - name: Tear down Bagisto
+        if: always()
+        run: docker compose -f docker/docker-compose.yml down -v
