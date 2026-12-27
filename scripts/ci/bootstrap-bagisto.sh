@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Deploys the QA Test Gateway addon (docker/bagisto-addons/) into the running
-# bagisto-app container and makes it active. Safe to re-run any time the
+# Deploys the QA addons (docker/bagisto-addons/) into the running
+# bagisto-app container and makes them active: the QA Test Gateway, plus
+# the storefront brand color/Recently Viewed feature (seeded into the
+# core_config table, since Bagisto's "Custom CSS"/"Custom Javascript"
+# fields live in the database, not a file). Safe to re-run any time the
 # addon source changes.
 #
 # Two container quirks this script works around, both discovered the hard
@@ -40,6 +43,9 @@ deploy_file "resources/views/test-gateway/pay.blade.php" "$APP_ROOT/resources/vi
 deploy_file "routes/test-gateway.php" "$APP_ROOT/routes" "test-gateway.php"
 deploy_file "app/Providers/AppServiceProvider.php" "$APP_ROOT/app/Providers" "AppServiceProvider.php"
 deploy_file "app/Console/Commands/QaSeedTestData.php" "$APP_ROOT/app/Console/Commands" "QaSeedTestData.php"
+deploy_file "app/Console/Commands/QaSeedTheme.php" "$APP_ROOT/app/Console/Commands" "QaSeedTheme.php"
+deploy_file "resources/qa-theme/custom.css" "$APP_ROOT/resources/qa-theme" "custom.css"
+deploy_file "resources/qa-theme/recently-viewed.js" "$APP_ROOT/resources/qa-theme" "recently-viewed.js"
 
 echo "Clearing Laravel caches..."
 docker exec -w "$APP_ROOT" "$CONTAINER" php artisan config:clear
@@ -54,5 +60,8 @@ docker exec -w "$APP_ROOT" "$CONTAINER" php artisan route:list --name=qa.test-ga
 
 echo "Seeding QA test data (coupon + low-stock product)..."
 docker exec -w "$APP_ROOT" "$CONTAINER" php artisan qa:seed-test-data
+
+echo "Seeding QA theme (brand color + Recently Viewed feature)..."
+docker exec -w "$APP_ROOT" "$CONTAINER" php artisan qa:seed-theme
 
 echo "QA Test Gateway addon deployed."

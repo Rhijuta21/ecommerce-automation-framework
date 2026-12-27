@@ -1,0 +1,16 @@
+/* Bagisto -- refreshed brand color (deep forest green, replacing the
+   stock navy). Deployed via the official Settings > Configuration >
+   General > Content > Custom Scripts > "Custom CSS" field (confirmed
+   live to run on every storefront page via
+   packages/Webkul/Shop/src/Resources/views/components/layouts/index.blade.php),
+   so it needs no Blade/package changes at all.
+
+   `--color-navyBlue` is a Tailwind v4 @theme color Bagisto itself defines
+   and both `.primary-button` and `.secondary-button` read directly
+   (`background-color: var(--color-navyBlue)` / `border-color:
+   var(--color-navyBlue)`), confirmed against the compiled storefront CSS
+   -- so overriding this one token recolors every primary/secondary
+   button sitewide, with no Blade template edits and no Tailwind rebuild. */
+:root {
+  --color-navyBlue: #1b4332 !important;
+}
