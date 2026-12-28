@@ -33,6 +33,18 @@ services:
       MAIL_PORT: 1025
       MAIL_FROM_ADDRESS: no-reply@ecommerce-qa.test
       MAIL_FROM_NAME: "QA Store"
+      # The image's own bundled Reverb (websocket) server never actually
+      # comes up (`supervisorctl status` shows it FATAL/exited too quickly
+      # on every boot) -- every admin-panel page load keeps trying a
+      # real-time notification connection to it anyway, failing with a 400
+      # then an ERR_SSL_PROTOCOL_ERROR (confirmed via the browser's own
+      # console log during Selenium failures), which intermittently
+      # destabilized the admin Vue app's own client-side routing. Live
+      # notifications have no purpose in an automated QA environment;
+      # logging broadcasts instead of trying to connect anywhere removes a
+      # real source of browser-side flakiness that had nothing to do with
+      # the application logic under test.
+      BROADCAST_CONNECTION: log
     depends_on:
       - mailpit
 
