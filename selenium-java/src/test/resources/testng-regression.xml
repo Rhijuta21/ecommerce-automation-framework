@@ -5,7 +5,7 @@
   assert it moved by exactly the quantity that one test's own order
   placed. Running those workflows' methods in parallel lets one test's
   order placement land between another's baseline read and its own
-  assertion, corrupting both -- a real cross-test race, not a flaky test.
+  assertion, corrupting both: a real cross-test race, not a flaky test.
   Each workflow already uses unique customers/coupons per run (safe to
   parallelize on that front); it's specifically the shared product's
   inventory counter that isn't test-isolated.
