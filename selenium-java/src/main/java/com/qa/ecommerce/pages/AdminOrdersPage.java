@@ -45,7 +45,7 @@ public class AdminOrdersPage extends BasePage {
         // whose Blade view is noticeably heavier than storefront pages (order
         // items, invoice, and shipment forms all render in one request) -- the
         // global explicit-wait budget is too tight for that first compile.
-        clickFirstVisible(shipTrigger, Duration.ofSeconds(45));
+        clickFirstVisible(shipTrigger, Duration.ofSeconds(60));
         new Select(waitForFirstVisible(sourceSelect)).selectByIndex(0);
         typeFirstVisible(carrierName, carrier);
         typeFirstVisible(trackingNumber, tracking);
