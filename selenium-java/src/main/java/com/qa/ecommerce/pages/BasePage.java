@@ -4,6 +4,7 @@ import com.qa.ecommerce.config.ConfigReader;
 import org.openqa.selenium.By;
 import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -63,14 +64,51 @@ public abstract class BasePage {
         }
     }
 
-    /** Same hidden-duplicate problem as {@link #clickFirstVisible}, for non-click uses (e.g. wrapping in a Select). */
+    /**
+     * Same hidden-duplicate problem as {@link #clickFirstVisible}, for
+     * non-click uses (e.g. wrapping in a Select).
+     *
+     * Ignoring StaleElementReferenceException here isn't optional: this
+     * polls findElements() across two separate calls (once inside the
+     * wait's predicate, once after it returns), and Bagisto's Vue/Blade
+     * views can re-render the matched elements between those calls --
+     * WebDriverWait does NOT ignore stale-element errors by default, only
+     * NoSuchElementException, so a re-render mid-poll used to blow up the
+     * whole wait instead of just retrying on the next poll.
+     */
     protected WebElement waitForFirstVisible(By locator) {
-        wait.until(driver -> driver.findElements(locator).stream().anyMatch(WebElement::isDisplayed));
+        wait.ignoring(StaleElementReferenceException.class)
+                .until(driver -> driver.findElements(locator).stream().anyMatch(WebElement::isDisplayed));
 
         return driver.findElements(locator).stream()
                 .filter(WebElement::isDisplayed)
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException("No visible element for " + locator));
+    }
+
+    /** Same as {@link #waitForFirstVisible(By)}, with its own timeout for a step already known to run slow. */
+    protected WebElement waitForFirstVisible(By locator, java.time.Duration timeout) {
+        new WebDriverWait(driver, timeout)
+                .ignoring(StaleElementReferenceException.class)
+                .until(driver -> driver.findElements(locator).stream().anyMatch(WebElement::isDisplayed));
+
+        return driver.findElements(locator).stream()
+                .filter(WebElement::isDisplayed)
+                .findFirst()
+                .orElseThrow(() -> new NoSuchElementException("No visible element for " + locator));
+    }
+
+    /** Same as {@link #clickFirstVisible(By)}, with its own timeout for a step already known to run slow. */
+    protected void clickFirstVisible(By locator, java.time.Duration timeout) {
+        WebElement element = waitForFirstVisible(locator, timeout);
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({block: 'center'});", element);
+
+        try {
+            element.click();
+        } catch (ElementClickInterceptedException e) {
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", element);
+        }
     }
 
     protected void type(By locator, String text) {

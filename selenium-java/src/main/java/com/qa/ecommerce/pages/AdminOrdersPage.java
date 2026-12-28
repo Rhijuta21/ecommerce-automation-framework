@@ -5,6 +5,8 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.support.ui.Select;
 
+import java.time.Duration;
+
 public class AdminOrdersPage extends BasePage {
 
     private final By shipTrigger = By.xpath("//text()[normalize-space()='Ship']/parent::*");
@@ -39,7 +41,11 @@ public class AdminOrdersPage extends BasePage {
      * Completed is Workflow A's "confirm delivery" signal.
      */
     public AdminOrdersPage shipOrder(String carrier, String tracking) {
-        clickFirstVisible(shipTrigger);
+        // This is typically the first hit this run on /admin/sales/orders/view,
+        // whose Blade view is noticeably heavier than storefront pages (order
+        // items, invoice, and shipment forms all render in one request) -- the
+        // global explicit-wait budget is too tight for that first compile.
+        clickFirstVisible(shipTrigger, Duration.ofSeconds(45));
         new Select(waitForFirstVisible(sourceSelect)).selectByIndex(0);
         typeFirstVisible(carrierName, carrier);
         typeFirstVisible(trackingNumber, tracking);
