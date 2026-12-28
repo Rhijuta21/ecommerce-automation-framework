@@ -1,9 +1,11 @@
 name: Set up Bagisto
 description: >
-  Starts the Bagisto + Mailpit stack, deploys the QA Test Gateway addon
-  and seeds the fixed test data every workflow depends on. Shared by all
-  CI workflows so the boot sequence (and its two documented container
-  quirks -- see scripts/ci/bootstrap-bagisto.sh) is defined exactly once.
+  Starts the Bagisto + Mailpit stack, deploys the QA Test Gateway addon,
+  seeds the fixed test data every workflow depends on, and warms up the
+  view cache the addon's own php-fpm restart invalidates. Shared by all
+  CI workflows so the boot sequence (and its documented container quirks
+  -- see scripts/ci/bootstrap-bagisto.sh and scripts/ci/warm-up-bagisto.sh)
+  is defined exactly once.
 
 runs:
   using: composite
@@ -19,3 +21,7 @@ runs:
     - name: Deploy the QA Test Gateway addon and seed test data
       shell: bash
       run: bash scripts/ci/bootstrap-bagisto.sh
+
+    - name: Warm up Bagisto's compiled-view cache
+      shell: bash
+      run: bash scripts/ci/warm-up-bagisto.sh http://localhost:8080
