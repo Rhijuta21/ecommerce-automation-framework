@@ -28,6 +28,7 @@ public class RegistrationPage extends BasePage {
         type(password, passwordVal);
         type(passwordConfirmation, passwordVal);
         click(submitButton);
+        waitForUrlToChangeFrom("/customer/register");
         return this;
     }
 

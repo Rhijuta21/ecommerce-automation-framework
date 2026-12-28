@@ -54,8 +54,8 @@ public class CheckoutPage extends BasePage {
         type(email, address.email());
         type(street, address.street());
 
-        new Select(waitForFirstVisible(country)).selectByVisibleText(address.country());
-        new Select(waitForFirstVisible(state)).selectByVisibleText(address.state());
+        selectByVisibleTextOnceOptionsExist(country, address.country());
+        selectByVisibleTextOnceOptionsExist(state, address.state());
 
         type(city, address.city());
         type(postcode, address.postcode());
@@ -82,6 +82,20 @@ public class CheckoutPage extends BasePage {
         }
 
         return this;
+    }
+
+    /**
+     * The select element itself renders (and becomes "visible") before its
+     * options are populated -- country is static but state's options load
+     * via an onchange call to the country field, so selectByVisibleText()
+     * right after waitForFirstVisible() can race a <select> that's visible
+     * but still empty or mid-repopulating.
+     */
+    private void selectByVisibleTextOnceOptionsExist(By selectLocator, String visibleText) {
+        wait.until(d -> new Select(waitForFirstVisible(selectLocator)).getOptions().stream()
+                .anyMatch(option -> option.getText().equals(visibleText)));
+
+        new Select(waitForFirstVisible(selectLocator)).selectByVisibleText(visibleText);
     }
 
     public CheckoutPage selectFreeShipping() {

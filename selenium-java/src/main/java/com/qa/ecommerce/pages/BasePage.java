@@ -156,6 +156,37 @@ public abstract class BasePage {
         driver.get(url);
     }
 
+    /**
+     * Waits for the browser to actually navigate away from a given URL
+     * after a form submit -- click(locator) only waits for the click
+     * action itself to be acknowledged, not for the resulting POST ->
+     * redirect it triggers to complete. Without this, the next line of
+     * test code firing its own driver.get() races that still-in-flight
+     * redirect: nginx's access log confirms this exact race (a 499 on the
+     * intended next page, immediately followed by the login/register POST
+     * finally landing), which is what was intermittently landing tests on
+     * the plain homepage/dashboard instead of the page they'd just asked
+     * for.
+     */
+    protected void waitForUrlToChangeFrom(String urlSubstring) {
+        wait.until(d -> !d.getCurrentUrl().contains(urlSubstring));
+    }
+
+    /**
+     * Same intent as {@link #waitForUrlToChangeFrom}, but for a submit that
+     * can legitimately fail and re-render the same URL (e.g. a rejected
+     * login) -- returns whether it changed instead of throwing, so the
+     * caller's own assertion decides whether staying put was expected.
+     */
+    protected boolean waitForUrlToChangeFromOrGiveUp(String urlSubstring, Duration timeout) {
+        try {
+            new WebDriverWait(driver, timeout).until(d -> !d.getCurrentUrl().contains(urlSubstring));
+            return true;
+        } catch (org.openqa.selenium.TimeoutException e) {
+            return false;
+        }
+    }
+
     public String baseUrl() {
         return ConfigReader.baseUrl();
     }
