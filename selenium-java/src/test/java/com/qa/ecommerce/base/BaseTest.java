@@ -39,6 +39,11 @@ public abstract class BaseTest {
 
     private void captureScreenshot(String testName) {
         try {
+            // The URL matters as much as the pixels: a screenshot alone can't
+            // distinguish "slow to render" from "landed on a completely
+            // different page than expected."
+            log.error("Failed test {} was on URL: {}", testName, driver().getCurrentUrl());
+
             byte[] bytes = ((TakesScreenshot) driver()).getScreenshotAs(OutputType.BYTES);
             Path dir = Path.of("target", "screenshots");
             Files.createDirectories(dir);
