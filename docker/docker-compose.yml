@@ -2,7 +2,12 @@ name: ecommerce-automation-framework
 
 services:
   bagisto:
-    image: webkul/bagisto:latest
+    # Pinned, not :latest -- 2.5.3 (released after this file was first
+    # written) stopped writing to product_ordered_inventories on order
+    # placement, breaking every workflow's stock-delta assertion even
+    # though the order itself places correctly. 2.5.2 is the version
+    # that was actually current when this compose file was authored.
+    image: webkul/bagisto:2.5.2
     container_name: bagisto-app
     restart: unless-stopped
     ports:

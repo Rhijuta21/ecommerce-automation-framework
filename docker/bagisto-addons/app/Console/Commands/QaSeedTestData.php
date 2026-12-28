@@ -146,35 +146,19 @@ class QaSeedTestData extends Command
             return;
         }
 
-        // ProductRepository::update() mirrors a full form submission: any
-        // boolean attribute NOT present in the payload is saved as false,
-        // the same way an unchecked HTML checkbox submits nothing. A
-        // payload with only the two attributes we actually want to change
-        // silently unpublished this product the first run (status and
-        // visible_individually flipped false, 404-ing its page) and
-        // silently turned off inventory tracking a later run (manage_stock
-        // flipped false, so placing an order stopped moving its
-        // product_ordered_inventories counter at all -- Workflow B's
-        // inventory assertion went from "off by one" to "didn't move",
-        // which is how this was found). Rather than hand-list every
-        // boolean attribute this product happens to have and risk missing
-        // the next one, this reads back its current value for every
-        // boolean-type attribute and carries all of them through
-        // unchanged except the two actually being set.
-        $booleanAttributeCodes = DB::table('attributes')->where('type', 'boolean')->pluck('code');
-
-        $currentBooleanValues = DB::table('product_attribute_values')
-            ->join('attributes', 'attributes.id', '=', 'product_attribute_values.attribute_id')
-            ->where('product_attribute_values.product_id', $product->id)
-            ->whereIn('attributes.code', $booleanAttributeCodes)
-            ->pluck('product_attribute_values.boolean_value', 'attributes.code')
-            ->map(fn ($value) => (int) $value)
-            ->all();
-
-        $productRepository->update(array_merge($currentBooleanValues, [
+        // manage_stock is forced here, not merely preserved: this SKU is
+        // also Workflow E's inventory-tracking target, and this exact
+        // product previously got an explicit manage_stock=0 row written by
+        // an earlier, buggier version of this script (see
+        // currentBooleanAttributeValues()'s docblock) -- a stored override
+        // that a plain "preserve whatever's already there" merge cannot
+        // self-correct, since a real 0 and an accidental leftover 0 are
+        // indistinguishable to that merge.
+        $productRepository->update(array_merge($this->currentBooleanAttributeValues($product), [
             'url_key' => $product->url_key,
             'allow_rma' => 1,
             'rma_rule_id' => $rule->id,
+            'manage_stock' => 1,
         ]), $product->id);
 
         $this->info("Enabled RMA on {$product->sku} via rule #{$rule->id}");
@@ -203,21 +187,48 @@ class QaSeedTestData extends Command
             return;
         }
 
-        $booleanAttributeCodes = DB::table('attributes')->where('type', 'boolean')->pluck('code');
-
-        $currentBooleanValues = DB::table('product_attribute_values')
-            ->join('attributes', 'attributes.id', '=', 'product_attribute_values.attribute_id')
-            ->where('product_attribute_values.product_id', $product->id)
-            ->whereIn('attributes.code', $booleanAttributeCodes)
-            ->pluck('product_attribute_values.boolean_value', 'attributes.code')
-            ->map(fn ($value) => (int) $value)
-            ->all();
-
-        $productRepository->update(array_merge($currentBooleanValues, [
+        $productRepository->update(array_merge($this->currentBooleanAttributeValues($product), [
             'url_key' => $product->url_key,
             'guest_checkout' => 1,
         ]), $product->id);
 
         $this->info("Enabled guest checkout on {$product->sku}");
+    }
+
+    /**
+     * ProductRepository::update() mirrors a full form submission: any
+     * boolean attribute NOT present in the payload is saved as false, the
+     * same way an unchecked HTML checkbox submits nothing. A payload with
+     * only the attribute(s) actually being changed silently unpublished
+     * this product the first time this was hit (status and
+     * visible_individually flipped false, 404-ing its page) and silently
+     * disabled inventory tracking another time (manage_stock flipped
+     * false, so placing an order stopped moving product_ordered_inventories
+     * at all).
+     *
+     * Reading back product_attribute_values alone isn't enough to fix
+     * this: a boolean attribute with no explicit override row at all
+     * (relying on the attribute's own default_value, as manage_stock does
+     * on this demo catalog's products) has nothing to pluck, so it was
+     * still silently dropped from the merge -- and then zeroed by the
+     * same full-form-submission behavior, which is how manage_stock kept
+     * coming back false even after this method existed. Falling back to
+     * each attribute's own default_value when no override row exists
+     * closes that gap.
+     */
+    protected function currentBooleanAttributeValues($product): array
+    {
+        $attributes = DB::table('attributes')->where('type', 'boolean')->get(['id', 'code', 'default_value']);
+
+        $overrides = DB::table('product_attribute_values')
+            ->where('product_id', $product->id)
+            ->whereIn('attribute_id', $attributes->pluck('id'))
+            ->pluck('boolean_value', 'attribute_id');
+
+        return $attributes
+            ->mapWithKeys(fn ($attribute) => [
+                $attribute->code => (int) ($overrides[$attribute->id] ?? $attribute->default_value ?? 0),
+            ])
+            ->all();
     }
 }
