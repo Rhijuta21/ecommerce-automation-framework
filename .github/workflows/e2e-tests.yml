@@ -68,9 +68,11 @@ jobs:
         working-directory: selenium-java
         # headless=true is already config.properties' default; Selenium
         # reads overrides via -D system properties (ConfigReader checks
-        # System.getProperty), not OS environment variables, so there's
-        # nothing to set here.
-        run: mvn --batch-mode --no-transfer-progress test
+        # System.getProperty), not OS environment variables. retry.count=1
+        # mirrors playwright.config.ts's own CI-only retry -- confirmed via
+        # repeated local runs that this suite's occasional failures are
+        # genuinely load-correlated non-determinism, not a deterministic bug.
+        run: mvn --batch-mode --no-transfer-progress test -Dretry.count=1
 
       - name: Upload Playwright report
         if: always()

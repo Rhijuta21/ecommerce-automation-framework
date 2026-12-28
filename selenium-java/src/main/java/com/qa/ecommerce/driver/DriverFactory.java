@@ -7,8 +7,11 @@ import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.logging.LogType;
+import org.openqa.selenium.logging.LoggingPreferences;
 
 import java.time.Duration;
+import java.util.logging.Level;
 
 /**
  * One WebDriver instance per test thread, so TestNG's parallel="methods" (or
@@ -65,6 +68,14 @@ public final class DriverFactory {
         options.addArguments("--disable-gpu");
         options.addArguments("--no-sandbox");
         options.addArguments("--disable-dev-shm-usage");
+
+        // Lets BaseTest dump the page's own console/network errors on
+        // failure -- a screenshot and the current URL can't tell a slow
+        // render apart from a client-side JS redirect bouncing the page
+        // somewhere else entirely.
+        LoggingPreferences logPrefs = new LoggingPreferences();
+        logPrefs.enable(LogType.BROWSER, Level.ALL);
+        options.setCapability("goog:loggingPrefs", logPrefs);
 
         return new ChromeDriver(options);
     }

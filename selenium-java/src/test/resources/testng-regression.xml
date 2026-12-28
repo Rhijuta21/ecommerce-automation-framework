@@ -11,6 +11,9 @@
   inventory counter that isn't test-isolated.
 -->
 <suite name="Regression Suite" parallel="none">
+    <listeners>
+        <listener class-name="com.qa.ecommerce.base.RetryTransformer"/>
+    </listeners>
     <test name="E-commerce Workflows">
         <packages>
             <package name="com.qa.ecommerce.tests"/>

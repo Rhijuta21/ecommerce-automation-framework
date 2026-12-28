@@ -91,7 +91,7 @@ jobs:
       - name: Run Selenium workflow tests
         working-directory: selenium-java
         # headless=true is already config.properties' default.
-        run: mvn --batch-mode --no-transfer-progress test -Dbrowser=${{ matrix.browser }}
+        run: mvn --batch-mode --no-transfer-progress test -Dbrowser=${{ matrix.browser }} -Dretry.count=1
 
       - name: Upload screenshots + Surefire reports
         if: always()

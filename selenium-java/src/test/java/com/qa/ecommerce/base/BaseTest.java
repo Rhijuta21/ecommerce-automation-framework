@@ -14,6 +14,8 @@ import java.nio.file.Path;
 
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.logging.LogEntry;
+import org.openqa.selenium.logging.LogType;
 
 public abstract class BaseTest {
 
@@ -43,6 +45,10 @@ public abstract class BaseTest {
             // distinguish "slow to render" from "landed on a completely
             // different page than expected."
             log.error("Failed test {} was on URL: {}", testName, driver().getCurrentUrl());
+
+            for (LogEntry entry : driver().manage().logs().get(LogType.BROWSER)) {
+                log.error("Browser console [{}]: {}", testName, entry.getMessage());
+            }
 
             byte[] bytes = ((TakesScreenshot) driver()).getScreenshotAs(OutputType.BYTES);
             Path dir = Path.of("target", "screenshots");
